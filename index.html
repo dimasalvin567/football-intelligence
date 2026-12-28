@@ -36,7 +36,7 @@ header{padding:20px 0 24px;border-bottom:1px solid var(--line)}.eyebrow{color:va
 <section id="output" class="panel hidden" aria-live="polite">
 <h2 id="fixture"></h2><div class="grid" id="metrics"></div>
 <h2 style="margin-top:22px">BTTS, Over/Under & Handicap</h2><div id="marketDetails"></div><h2 style="margin-top:22px">Lima skor paling mungkin</h2><div id="scores"></div>
-<p id="summary"></p>
+<h2 style="margin-top:22px">Form, Head-to-Head & Ketersediaan Pemain</h2><pre id="contextDetails" class="note" style="white-space:pre-wrap;font:inherit;font-size:13px"></pre><p id="summary"></p>
 </section>
 <section class="panel"><h2>Status data</h2><p>Model menghitung probabilitas Poisson. Mode otomatis mengambil jadwal dan hasil pertandingan melalui Football-Data.org. Estimasi gol bukan xG optik dan bukan jaminan hasil.</p><p class="note">Gunakan sebagai alat eksplorasi statistik, bukan kepastian hasil atau rekomendasi taruhan.</p></section>
 <script>
@@ -114,6 +114,10 @@ $('analyze').addEventListener('click',async()=>{
   details+=ah.map(x=>'<div class="score"><span>Kandang '+(x.homeLine>0?'+':'')+x.homeLine+' / Tandang '+(x.awayLine>0?'+':'')+x.awayLine+'</span><b>Menang '+x.homeWin+'% · Push '+x.push+'% · Kalah '+x.homeLose+'%</b></div>').join('');
   $('marketDetails').innerHTML=details;
   $('scores').innerHTML=(p.topScores||[]).map(x=>'<div class="score"><span>'+x.score+'</span><b>'+x.probability+'%</b></div>').join('');
+  const form=data.form||{},h2h=data.headToHead||{},availability=data.availability||{};
+  const formLine=(team,items)=>team+': '+(items&&items.length?items.map(x=>x.result+' ('+x.goalsFor+'-'+x.goalsAgainst+') vs '+x.opponent).join(' | '):'Data form belum tersedia');
+  const h2hLine=h2h.matches&&h2h.matches.length?h2h.matches.map(x=>x.date.slice(0,10)+' '+x.home+' '+x.score+' '+x.away).join(' | '):'Belum ada H2H pada data kompetisi/musim yang tersedia.';
+  $('contextDetails').textContent=formLine(data.fixture.home,form.home)+'\\n'+formLine(data.fixture.away,form.away)+'\\n\\nHead-to-head ('+(h2h.count||0)+' laga): '+h2hLine+'\\n\\nCedera: '+(availability.injuries||'Tidak tersedia')+'\\nSkorsing: '+(availability.suspensions||'Tidak tersedia')+'\\nLine-up: '+(availability.confirmedLineups||'Tidak tersedia');
   const rationale=(p.rationale||[]).join(' ');
   $('summary').textContent=(p.headline||'Analisis selesai.')+' '+rationale+' Sampel: '+data.sample.homeMatches+' laga kandang dan '+data.sample.awayMatches+' laga tandang. '+data.basis;
   $('output').classList.remove('hidden');
