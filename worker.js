@@ -73,19 +73,19 @@ export default {
    if(url.pathname==="/"||url.pathname==="/health")return json({ok:true,service:"Football Intelligence API",provider:"Football-Data.org",endpoints:["/fixtures?date=YYYY-MM-DD","/analysis?fixture=ID"]});
    if(url.pathname==="/fixtures"){
     const date=url.searchParams.get("date");
-    if(!date||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return json({error:"Parameter date wajib berformat YYYY-MM-DD."},400);
+    if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date))return json({error:"Parameter date wajib berformat YYYY-MM-DD."},400);
     const data=await api("/matches?date="+encodeURIComponent(date),env,1800);
     const fixtures=(data.matches||[]).map(m=>({id:m.id,date:m.utcDate,status:m.status,league:m.competition?.name||"Kompetisi",country:m.area?.name||"",competition:m.competition?.code||"",season:m.season?.startDate?.slice(0,4)||String(new Date(m.utcDate).getUTCFullYear()),home:{id:m.homeTeam?.id,name:m.homeTeam?.name||m.homeTeam?.shortName},away:{id:m.awayTeam?.id,name:m.awayTeam?.name||m.awayTeam?.shortName}}));
     return json({fixtures,count:fixtures.length,provider:"Football-Data.org"});
    }
    if(url.pathname==="/analysis"){
     const fixture=url.searchParams.get("fixture");
-    if(!/^\\d+$/.test(fixture||""))return json({error:"ID pertandingan tidak valid."},400);
+    if(!/^\d+$/.test(fixture||""))return json({error:"ID pertandingan tidak valid."},400);
     const match=await api("/matches/"+fixture,env,3600);
     const competition=match.competition?.code;
     const season=String(match.season?.startDate||match.utcDate||"").slice(0,4);
     const homeId=match.homeTeam?.id,awayId=match.awayTeam?.id;
-    if(!competition||!/^[A-Z0-9]{2,5}$/.test(competition)||!/^\\d{4}$/.test(season)||!homeId||!awayId)
+    if(!competition||!/^[A-Z0-9]{2,5}$/.test(competition)||!/^\d{4}$/.test(season)||!homeId||!awayId)
       return json({error:"Metadata pertandingan tidak lengkap dari penyedia data. Pilih pertandingan liga lain."},422);
     const data=await api("/competitions/"+competition+"/matches?season="+season+"&status=FINISHED",env,3600);
     const all=(data.matches||[]).filter(m=>m.status==="FINISHED"&&m.score?.fullTime?.home!==null&&m.score?.fullTime?.away!==null);
