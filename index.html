@@ -98,13 +98,7 @@ $('analyze').addEventListener('click',async()=>{
   $('home').value=data.fixture.home;$('away').value=data.fixture.away;
   if(p.goalsHome!==null&&p.goalsHome!==undefined)$('hxg').value=p.goalsHome;
   if(p.goalsAway!==null&&p.goalsAway!==undefined)$('axg').value=p.goalsAway;
-  const metrics=[
-   ['Menang '+data.fixture.home,p.home],
-   ['Seri',p.draw],
-   ['Menang '+data.fixture.away,p.away]
-  ].filter(x=>x[1]!==null&&x[1]!==undefined);
   $('fixture').textContent=data.fixture.home+' vs '+data.fixture.away;
-  $('metrics').innerHTML=metrics.map(([name,v])=>'<div class="metric"><span>'+name+'</span><b>'+String(v).replace('%','')+'%</b><div class="bar"><i style="width:'+Math.max(0,Math.min(100,Number(String(v).replace('%',''))||0))+'%"></i></div></div>').join('');
   const one=p.oneXtwo||{};
   const metrics=[
    ['Menang '+data.fixture.home,one.home],
