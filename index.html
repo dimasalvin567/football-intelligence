@@ -23,44 +23,34 @@ header{padding:20px 0 24px;border-bottom:1px solid var(--line)}.eyebrow{color:va
 <p id="apiStatus" class="note">Masukkan alamat Worker setelah setup untuk mengaktifkan data otomatis.</p>
 </section>
 
-<h2>Input pertandingan</h2>
+<h2>Pertandingan terpilih dari jadwal</h2>
 <label for="home">Tim kandang</label><input id="home" value="Arsenal" maxlength="40">
 <label for="away">Tim tandang</label><input id="away" value="Chelsea" maxlength="40">
 <div class="grid">
-<div><label for="hxg">Estimasi gol kandang (otomatis)</label><input id="hxg" type="number" min="0" max="5" step="0.05" value="1.65" disabled></div>
-<div><label for="axg">Estimasi gol tandang (otomatis)</label><input id="axg" type="number" min="0" max="5" step="0.05" value="1.10" disabled></div>
+<div><label for="hxg">Estimasi gol kandang dari data</label><input id="hxg" type="number" min="0" max="5" step="0.05" value="1.65" disabled></div>
+<div><label for="axg">Estimasi gol tandang dari data</label><input id="axg" type="number" min="0" max="5" step="0.05" value="1.10" disabled></div>
 </div>
 <button id="run">HITUNG ANALISIS</button>
-<p class="note">Saat analisis pertandingan terpilih, estimasi gol dihitung otomatis dari hasil laga kandang/tandang melalui Football-Data.org. Ini estimasi gol otomatis, bukan xG optik asli. Nilai hanya diperbarui oleh analisis pertandingan terpilih dan tidak bisa diubah manual.</p>
+<p class="note">Mode manual dihapus. Probabilitas hanya dihitung setelah memilih pertandingan dari jadwal dan mengambil statistik aktual yang tersedia melalui API. Estimasi gol model bukan xG optik asli.</p>
 </section>
 <section id="output" class="panel hidden" aria-live="polite">
 <h2 id="fixture"></h2><div class="grid" id="metrics"></div>
 <h2 style="margin-top:22px">BTTS, Over/Under & Handicap</h2><div id="marketDetails"></div><h2 style="margin-top:22px">Lima skor paling mungkin</h2><div id="scores"></div>
 <h2 style="margin-top:22px">Form, Head-to-Head & Ketersediaan Pemain</h2><pre id="contextDetails" class="note" style="white-space:pre-wrap;font:inherit;font-size:13px"></pre><p id="summary"></p>
 </section>
-<section class="panel"><h2>Status data</h2><p>Model menghitung probabilitas Poisson. Mode otomatis mengambil jadwal dan hasil pertandingan melalui Football-Data.org. Estimasi gol bukan xG optik dan bukan jaminan hasil.</p><p class="note">Gunakan sebagai alat eksplorasi statistik, bukan kepastian hasil atau rekomendasi taruhan.</p></section>
+<section class="panel"><h2>Status data</h2><p>Model hanya menggunakan pertandingan yang dipilih dari jadwal dan statistik hasil aktual yang tersedia dari Football-Data.org. Form terbaru dan H2H ikut menyesuaikan estimasi gol sebelum probabilitas Poisson dihitung ulang. Estimasi gol model bukan xG optik dan bukan jaminan hasil.</p><p class="note">Gunakan sebagai alat eksplorasi statistik, bukan kepastian hasil atau rekomendasi taruhan.</p></section>
 <script>
 const $=id=>document.getElementById(id);
-function fact(n){let x=1;for(let i=2;i<=n;i++)x*=i;return x}
-function pois(k,l){return Math.exp(-l)*Math.pow(l,k)/fact(k)}
-function pct(x){return (x*100).toFixed(1)+'%'}
-function calculate(){
- const home=$('home').value.trim()||'Kandang',away=$('away').value.trim()||'Tandang';
- const h=Number($('hxg').value),a=Number($('axg').value);
- if(!Number.isFinite(h)||!Number.isFinite(a)||h<0.1||a<0.1||h>5||a>5){alert('Masukkan xG antara 0,1 sampai 5.');return}
- const hp=Array.from({length:11},(_,i)=>pois(i,h)),ap=Array.from({length:11},(_,i)=>pois(i,a));
- let win=0,draw=0,loss=0,over=0,btts=0,results=[];
- for(let i=0;i<11;i++)for(let j=0;j<11;j++){const p=hp[i]*ap[j];if(i>j)win+=p;else if(i===j)draw+=p;else loss+=p;if(i+j>=3)over+=p;if(i>0&&j>0)btts+=p;results.push({score:i+' - '+j,p})}
- results.sort((x,y)=>y.p-x.p);
- const metrics=[['Kemenangan '+home,win],['Seri',draw],['Kemenangan '+away,loss],['Over 2.5',over],['Under 2.5',1-over],['BTTS — Ya',btts]];
- $('fixture').textContent=home+' vs '+away;
- $('metrics').innerHTML=metrics.map(([name,v])=>'<div class="metric"><span>'+name+'</span><b>'+pct(v)+'</b><div class="bar"><i style="width:'+Math.min(100,v*100)+'%"></i></div></div>').join('');
- $('scores').innerHTML=results.slice(0,5).map(x=>'<div class="score"><span>'+x.score+'</span><b>'+pct(x.p)+'</b></div>').join('');
- const best=win>=draw&&win>=loss?home:loss>=draw?away:'hasil seri';
- $('summary').textContent='Dengan input xG '+h.toFixed(2)+' untuk '+home+' dan '+a.toFixed(2)+' untuk '+away+', model Poisson menempatkan '+best+' sebagai hasil 1X2 dengan probabilitas tertinggi. Ini keluaran model dari input manual, bukan prediksi berbasis data aktual.';
- $('output').classList.remove('hidden');
-}
-$('run').addEventListener('click',calculate);
+// Analisis manual dihapus: semua probabilitas wajib berasal dari fixture dan statistik API.
+$('run').textContent='ANALISIS BERBASIS DATA';
+$('run').addEventListener('click',()=>{
+  if(!fixtureSelect.value){
+    apiStatus.textContent='Pilih pertandingan dari jadwal otomatis terlebih dahulu. Analisis manual tidak tersedia.';
+    fixtureSelect.focus();
+    return;
+  }
+  analyzeButton.click();
+});
 
 const workerInput=$('worker'),dateInput=$('matchdate'),fixtureSelect=$('fixtures'),apiStatus=$('apiStatus'),analyzeButton=$('analyze');
 workerInput.value=localStorage.getItem('fi_worker_url')||'https://football-intelligence-api.dimassnopy.workers.dev';
