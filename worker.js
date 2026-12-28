@@ -92,6 +92,23 @@ export default {
     const homeGames=all.filter(m=>m.homeTeam?.id===homeId).sort((a,b)=>new Date(b.utcDate)-new Date(a.utcDate)).slice(0,10);
     const awayGames=all.filter(m=>m.awayTeam?.id===awayId).sort((a,b)=>new Date(b.utcDate)-new Date(a.utcDate)).slice(0,10);
     if(homeGames.length<3||awayGames.length<3)return json({error:"Sampel belum cukup: minimal 3 pertandingan kandang untuk tim kandang dan 3 pertandingan tandang untuk tim tandang. Data saat ini: "+homeGames.length+" dan "+awayGames.length+"."},422);
+    const recentForTeam=(teamId)=>all.filter(m=>m.homeTeam?.id===teamId||m.awayTeam?.id===teamId)
+      .sort((a,b)=>new Date(b.utcDate)-new Date(a.utcDate)).slice(0,5).map(m=>{
+        const isHome=m.homeTeam?.id===teamId;
+        const gf=m.score.fullTime[isHome?"home":"away"];
+        const ga=m.score.fullTime[isHome?"away":"home"];
+        return {date:m.utcDate,opponent:isHome?(m.awayTeam?.name||"Lawan"):(m.homeTeam?.name||"Lawan"),
+          venue:isHome?"Kandang":"Tandang",goalsFor:gf,goalsAgainst:ga,result:gf>ga?"W":gf===ga?"D":"L"};
+      });
+    const homeRecent=recentForTeam(homeId),awayRecent=recentForTeam(awayId);
+    const h2h=all.filter(m=>(m.homeTeam?.id===homeId&&m.awayTeam?.id===awayId)||(m.homeTeam?.id===awayId&&m.awayTeam?.id===homeId))
+      .sort((a,b)=>new Date(b.utcDate)-new Date(a.utcDate)).slice(0,5).map(m=>({
+        date:m.utcDate,home:m.homeTeam?.name||"Kandang",away:m.awayTeam?.name||"Tandang",
+        score:m.score.fullTime.home+"-"+m.score.fullTime.away,
+        result:m.homeTeam?.id===homeId
+          ?(m.score.fullTime.home>m.score.fullTime.away?"Tim kandang menang":m.score.fullTime.home===m.score.fullTime.away?"Seri":"Tim tandang menang")
+          :(m.score.fullTime.away>m.score.fullTime.home?"Tim kandang menang":m.score.fullTime.home===m.score.fullTime.away?"Seri":"Tim tandang menang")
+      }));
     const homeScored=avg(homeGames.map(m=>m.score.fullTime.home));
     const homeConceded=avg(homeGames.map(m=>m.score.fullTime.away));
     const awayScored=avg(awayGames.map(m=>m.score.fullTime.away));
@@ -112,8 +129,11 @@ export default {
       prediction:{winner,goalsHome:hg,goalsAway:ag,oneXtwo:markets.oneXtwo,btts:markets.btts,overUnder:markets.overUnder,handicaps:markets.handicaps,topScores:markets.topScores,expectedTotal:markets.expectedTotal,expectedGoalDiff:markets.expectedGoalDiff,
         headline:"Hasil 1X2 dengan probabilitas tertinggi: "+winner+". Pasar total gol yang paling dekat ke 50:50 adalah garis "+bestOU.line+".",
         rationale},
-      sample:{homeMatches:homeGames.length,awayMatches:awayGames.length,window:"maksimal 10 laga kandang/tandang terakhir yang tersedia"},
-      basis:"Model Poisson independen berdasarkan rata-rata gol cetak dan kebobolan pada venue yang sama di kompetisi dan musim ini. Ini bukan xG optik, tidak memasukkan susunan pemain, cedera, suspensi, jadwal padat, atau kekuatan lawan secara eksplisit. Probabilitas adalah estimasi model, bukan kepastian."});
+      form:{home:homeRecent,away:awayRecent},
+      headToHead:{matches:h2h,count:h2h.length,scope:"Hanya pertemuan yang ditemukan di kompetisi dan musim data yang sama."},
+      availability:{injuries:"Tidak tersedia dari Football-Data.org pada integrasi ini.",suspensions:"Tidak tersedia dari Football-Data.org pada integrasi ini.",confirmedLineups:"Tidak tersedia atau belum diumumkan oleh sumber data."},
+      sample:{homeMatches:homeGames.length,awayMatches:awayGames.length,homeRecent:homeRecent.length,awayRecent:awayRecent.length,window:"maksimal 10 laga kandang/tandang dan 5 laga terbaru dalam kompetisi/musim yang sama"},
+      basis:"Model Poisson independen memakai rata-rata gol cetak/kebobolan pada venue yang sama. Form 5 laga dan H2H ditampilkan sebagai konteks, belum menjadi penyesuaian matematis model. H2H dibatasi data kompetisi/musim ini. Cedera, skorsing, susunan pemain, xG optik, jadwal padat, dan kekuatan lawan secara eksplisit belum tersedia. Probabilitas adalah estimasi model, bukan kepastian."});
    }
    return json({error:"Endpoint tidak tersedia."},404);
   }catch(error){return json({error:error.message||"Gagal mengambil data."},502)}
