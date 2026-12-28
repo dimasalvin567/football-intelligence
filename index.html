@@ -15,7 +15,7 @@ header{padding:20px 0 24px;border-bottom:1px solid var(--line)}.eyebrow{color:va
 <header><div class="eyebrow">PRE-MATCH ANALYTICS</div><h1>FOOTBALL<br>INTELLIGENCE</h1><p>Laboratorium analisis pertandingan berbasis model probabilitas.</p></header>
 <section class="panel"><section class="panel">
 <h2>Data pertandingan otomatis</h2>
-<label for="worker">Alamat API Worker (diisi setelah setup)</label><input id="worker" type="url" placeholder="https://nama-worker.nama-akun.workers.dev">
+<label for="worker">Alamat API Worker</label><input id="worker" type="url" value="https://football-intelligence-api.dimassnopy.workers.dev" placeholder="https://nama-worker.nama-akun.workers.dev">
 <label for="matchdate">Tanggal pertandingan</label><input id="matchdate" type="date">
 <button id="load">AMBIL JADWAL PERTANDINGAN</button>
 <label for="fixtures">Pilih pertandingan</label><select id="fixtures" style="width:100%;background:#08150f;color:white;border:1px solid #365745;border-radius:10px;padding:13px;font:inherit"><option value="">Jadwal belum dimuat</option></select>
@@ -62,7 +62,7 @@ function calculate(){
 }
 $('run').addEventListener('click',calculate);\n
 const workerInput=$('worker'),dateInput=$('matchdate'),fixtureSelect=$('fixtures'),apiStatus=$('apiStatus'),analyzeButton=$('analyze');
-workerInput.value=localStorage.getItem('fi_worker_url')||'';
+workerInput.value=localStorage.getItem('fi_worker_url')||'https://football-intelligence-api.dimassnopy.workers.dev';
 const today=new Date();dateInput.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
 workerInput.addEventListener('change',()=>localStorage.setItem('fi_worker_url',workerInput.value.trim().replace(/\/$/,'')));
 let fixtureList=[];
