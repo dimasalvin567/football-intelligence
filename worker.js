@@ -1,6 +1,15 @@
 const API = "https://v3.football.api-sports.io";
 const ORIGIN = "https://dimasalvin567.github.io";
 
+function parseExpectedGoals(value) {
+  if (value === null || value === undefined) return null;
+  const nums = String(value).match(/\\d+(?:\\.\\d+)?/g);
+  if (!nums || !nums.length) return null;
+  const values = nums.map(Number).filter(n => Number.isFinite(n) && n >= 0 && n <= 10);
+  if (!values.length) return null;
+  return Number((values.reduce((a, b) => a + b, 0) / values.length).toFixed(2));
+}
+
 function json(data, status=200) {
   return new Response(JSON.stringify(data), {
     status,
