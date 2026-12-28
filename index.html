@@ -8,7 +8,7 @@
 <style>
 :root{color-scheme:dark;--bg:#07130f;--panel:#102019;--line:#254333;--green:#55e39b;--muted:#a1b5aa}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top right,#153b2b 0,transparent 35%),var(--bg);color:#f2f7f3;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:22px;max-width:850px;margin:auto}
-header{padding:20px 0 24px;border-bottom:1px solid var(--line)}.eyebrow{color:var(--green);font-size:11px;letter-spacing:2px;font-weight:800}h1{font-size:clamp(25px,7vw,38px);line-height:1.1;margin:8px 0}p{color:var(--muted)}.panel{background:linear-gradient(145deg,#12271c,#0e1c16);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:18px}h2{font-size:18px;margin:0 0 14px}label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}input{width:100%;background:#08150f;color:white;border:1px solid #365745;border-radius:10px;padding:13px;font:inherit}button{width:100%;padding:14px;margin-top:18px;border:0;border-radius:11px;background:var(--green);color:#062013;font-weight:800;font-size:15px}button:active{transform:scale(.99)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#09170f;border:1px solid var(--line);padding:13px;border-radius:12px}.metric span{display:block;color:var(--muted);font-size:12px}.metric b{font-size:22px;color:var(--green)}.bar{height:8px;background:#26382e;border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--green)}.score{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0}.note{font-size:12px;color:#91a69a}.hidden{display:none}@media(min-width:650px){body{padding:32px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+header{padding:20px 0 24px;border-bottom:1px solid var(--line)}.eyebrow{color:var(--green);font-size:11px;letter-spacing:2px;font-weight:800}h1{font-size:clamp(25px,7vw,38px);line-height:1.1;margin:8px 0}p{color:var(--muted)}.panel{background:linear-gradient(145deg,#12271c,#0e1c16);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:18px}h2{font-size:18px;margin:0 0 14px}label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}input{width:100%;background:#08150f;color:white;border:1px solid #365745;border-radius:10px;padding:13px;font:inherit}button{width:100%;padding:14px;margin-top:18px;border:0;border-radius:11px;background:var(--green);color:#062013;font-weight:800;font-size:15px}button:active{transform:scale(.99)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#09170f;border:1px solid var(--line);padding:13px;border-radius:12px}.metric span{display:block;color:var(--muted);font-size:12px}.metric b{font-size:22px;color:var(--green)}.bar{height:8px;background:#26382e;border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--green)}.score{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:9px 0;font-size:13px}.score b{text-align:right}h3{font-size:15px;margin:18px 0 6px;color:var(--green)}.note{font-size:12px;color:#91a69a}.hidden{display:none}@media(min-width:650px){body{padding:32px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -35,7 +35,7 @@ header{padding:20px 0 24px;border-bottom:1px solid var(--line)}.eyebrow{color:va
 </section>
 <section id="output" class="panel hidden" aria-live="polite">
 <h2 id="fixture"></h2><div class="grid" id="metrics"></div>
-<h2 style="margin-top:22px">Lima skor paling mungkin</h2><div id="scores"></div>
+<h2 style="margin-top:22px">BTTS, Over/Under & Handicap</h2><div id="marketDetails"></div><h2 style="margin-top:22px">Lima skor paling mungkin</h2><div id="scores"></div>
 <p id="summary"></p>
 </section>
 <section class="panel"><h2>Status data</h2><p>Model menghitung probabilitas Poisson. Mode otomatis mengambil jadwal dan hasil pertandingan melalui Football-Data.org. Estimasi gol bukan xG optik dan bukan jaminan hasil.</p><p class="note">Gunakan sebagai alat eksplorasi statistik, bukan kepastian hasil atau rekomendasi taruhan.</p></section>
@@ -105,14 +105,23 @@ $('analyze').addEventListener('click',async()=>{
   ].filter(x=>x[1]!==null&&x[1]!==undefined);
   $('fixture').textContent=data.fixture.home+' vs '+data.fixture.away;
   $('metrics').innerHTML=metrics.map(([name,v])=>'<div class="metric"><span>'+name+'</span><b>'+String(v).replace('%','')+'%</b><div class="bar"><i style="width:'+Math.max(0,Math.min(100,Number(String(v).replace('%',''))||0))+'%"></i></div></div>').join('');
-  const lines=[
-   ['Prediksi pemenang',p.winner||'Belum ada'],
-   ['Prediksi gol kandang',p.goalsHome||'—'],
-   ['Prediksi gol tandang',p.goalsAway||'—'],
-   ['Over/Under',p.underOver||'—']
+  const one=p.oneXtwo||{};
+  const metrics=[
+   ['Menang '+data.fixture.home,one.home],
+   ['Seri',one.draw],
+   ['Menang '+data.fixture.away,one.away]
   ];
-  $('scores').innerHTML=lines.map(([k,v])=>'<div class="score"><span>'+k+'</span><b>'+v+'</b></div>').join('');
-  $('summary').textContent=(p.advice||p.winnerComment||'Prediksi tersedia.')+' '+data.basis;
+  $('metrics').innerHTML=metrics.map(([name,v])=>'<div class="metric"><span>'+name+'</span><b>'+v+'%</b><div class="bar"><i style="width:'+Math.max(0,Math.min(100,Number(v)||0))+'%"></i></div></div>').join('');
+  const b=p.btts||{},ou=p.overUnder||[],ah=p.handicaps||[];
+  let details='<div class="metric"><span>BTTS — Ya</span><b>'+b.yes+'%</b><div class="bar"><i style="width:'+b.yes+'%"></i></div><span style="margin-top:8px">BTTS — Tidak: '+b.no+'%</span></div>';
+  details+='<h3>Over / Under</h3>';
+  details+=ou.map(x=>'<div class="score"><span>Garis '+x.line+'</span><b>Over '+x.over+'% · Under '+x.under+'%</b></div>').join('');
+  details+='<h3>Asian Handicap (sisi kandang)</h3>';
+  details+=ah.map(x=>'<div class="score"><span>Kandang '+(x.homeLine>0?'+':'')+x.homeLine+' / Tandang '+(x.awayLine>0?'+':'')+x.awayLine+'</span><b>Menang '+x.homeWin+'% · Push '+x.push+'% · Kalah '+x.homeLose+'%</b></div>').join('');
+  $('marketDetails').innerHTML=details;
+  $('scores').innerHTML=(p.topScores||[]).map(x=>'<div class="score"><span>'+x.score+'</span><b>'+x.probability+'%</b></div>').join('');
+  const rationale=(p.rationale||[]).join(' ');
+  $('summary').textContent=(p.headline||'Analisis selesai.')+' '+rationale+' Sampel: '+data.sample.homeMatches+' laga kandang dan '+data.sample.awayMatches+' laga tandang. '+data.basis;
   $('output').classList.remove('hidden');
   apiStatus.textContent='Analisis selesai. Estimasi gol dihitung otomatis dari hasil kandang/tandang terakhir (bukan xG optik).';
  }catch(e){apiStatus.textContent='Error: '+e.message}
