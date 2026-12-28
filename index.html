@@ -60,7 +60,8 @@ function calculate(){
  $('summary').textContent='Dengan input xG '+h.toFixed(2)+' untuk '+home+' dan '+a.toFixed(2)+' untuk '+away+', model Poisson menempatkan '+best+' sebagai hasil 1X2 dengan probabilitas tertinggi. Ini keluaran model dari input manual, bukan prediksi berbasis data aktual.';
  $('output').classList.remove('hidden');
 }
-$('run').addEventListener('click',calculate);\n
+$('run').addEventListener('click',calculate);
+
 const workerInput=$('worker'),dateInput=$('matchdate'),fixtureSelect=$('fixtures'),apiStatus=$('apiStatus'),analyzeButton=$('analyze');
 workerInput.value=localStorage.getItem('fi_worker_url')||'https://football-intelligence-api.dimassnopy.workers.dev';
 const today=new Date();dateInput.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
