@@ -45,7 +45,7 @@ export default {
     try {
       if (url.pathname === "/fixtures") {
         const date = url.searchParams.get("date");
-        if (!date || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+        if (!date || !/^\d{4}-\\d{2}-\\d{2}$/.test(date)) {
           return json({ error: "Parameter date wajib berformat YYYY-MM-DD." }, 400);
         }
         const data = await api("/fixtures?date=" + date, env, 300);
@@ -65,7 +65,7 @@ export default {
 
       if (url.pathname === "/analysis") {
         const fixtureId = url.searchParams.get("fixture");
-        if (!fixtureId || !/^\\d+$/.test(fixtureId)) return json({ error: "ID fixture tidak valid." }, 400);
+        if (!fixtureId || !/^\d+$/.test(fixtureId)) return json({ error: "ID fixture tidak valid." }, 400);
         const fixtureData = await api("/fixtures?id=" + fixtureId, env, 3600);
         const fixture = (fixtureData.response || [])[0];
         if (!fixture) return json({ error: "Pertandingan tidak ditemukan." }, 404);
