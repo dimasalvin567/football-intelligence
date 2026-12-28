@@ -13,7 +13,16 @@ header{padding:20px 0 24px;border-bottom:1px solid var(--line)}.eyebrow{color:va
 </head>
 <body>
 <header><div class="eyebrow">PRE-MATCH ANALYTICS</div><h1>FOOTBALL<br>INTELLIGENCE</h1><p>Laboratorium analisis pertandingan berbasis model probabilitas.</p></header>
-<section class="panel">
+<section class="panel"><section class="panel">
+<h2>Data pertandingan otomatis</h2>
+<label for="worker">Alamat API Worker (diisi setelah setup)</label><input id="worker" type="url" placeholder="https://nama-worker.nama-akun.workers.dev">
+<label for="matchdate">Tanggal pertandingan</label><input id="matchdate" type="date">
+<button id="load">AMBIL JADWAL PERTANDINGAN</button>
+<label for="fixtures">Pilih pertandingan</label><select id="fixtures" style="width:100%;background:#08150f;color:white;border:1px solid #365745;border-radius:10px;padding:13px;font:inherit"><option value="">Jadwal belum dimuat</option></select>
+<button id="analyze" disabled style="opacity:.5">ANALISIS PERTANDINGAN TERPILIH</button>
+<p id="apiStatus" class="note">Masukkan alamat Worker setelah setup untuk mengaktifkan data otomatis.</p>
+</section>
+
 <h2>Input pertandingan</h2>
 <label for="home">Tim kandang</label><input id="home" value="Arsenal" maxlength="40">
 <label for="away">Tim tandang</label><input id="away" value="Chelsea" maxlength="40">
