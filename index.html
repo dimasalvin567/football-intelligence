@@ -27,11 +27,11 @@ header{padding:20px 0 24px;border-bottom:1px solid var(--line)}.eyebrow{color:va
 <label for="home">Tim kandang</label><input id="home" value="Arsenal" maxlength="40">
 <label for="away">Tim tandang</label><input id="away" value="Chelsea" maxlength="40">
 <div class="grid">
-<div><label for="hxg">Estimasi xG kandang</label><input id="hxg" type="number" min="0.1" max="5" step="0.05" value="1.65"></div>
-<div><label for="axg">Estimasi xG tandang</label><input id="axg" type="number" min="0.1" max="5" step="0.05" value="1.10"></div>
+<div><label for="hxg">Estimasi gol kandang (otomatis)</label><input id="hxg" type="number" min="0" max="5" step="0.05" value="1.65"></div>
+<div><label for="axg">Estimasi gol tandang (otomatis)</label><input id="axg" type="number" min="0" max="5" step="0.05" value="1.10"></div>
 </div>
 <button id="run">HITUNG ANALISIS</button>
-<p class="note">xG harus diisi berdasarkan data performa/statistik yang valid. Angka awal hanya contoh, bukan data pertandingan aktual.</p>
+<p class="note">Saat analisis pertandingan terpilih, angka estimasi gol akan diisi otomatis dari prediksi API-Football. Ini estimasi gol, bukan xG optik asli. Kamu masih bisa mengubahnya manual.</p>
 </section>
 <section id="output" class="panel hidden" aria-live="polite">
 <h2 id="fixture"></h2><div class="grid" id="metrics"></div>
@@ -92,6 +92,8 @@ $('analyze').addEventListener('click',async()=>{
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Gagal mengambil prediksi');
   const p=data.prediction||{};
   $('home').value=data.fixture.home;$('away').value=data.fixture.away;
+  if(p.goalsHome!==null&&p.goalsHome!==undefined)$('hxg').value=p.goalsHome;
+  if(p.goalsAway!==null&&p.goalsAway!==undefined)$('axg').value=p.goalsAway;
   const metrics=[
    ['Menang '+data.fixture.home,p.home],
    ['Seri',p.draw],
@@ -108,7 +110,7 @@ $('analyze').addEventListener('click',async()=>{
   $('scores').innerHTML=lines.map(([k,v])=>'<div class="score"><span>'+k+'</span><b>'+v+'</b></div>').join('');
   $('summary').textContent=(p.advice||p.winnerComment||'Prediksi tersedia.')+' '+data.basis;
   $('output').classList.remove('hidden');
-  apiStatus.textContent='Analisis selesai. Hanya 1 permintaan API digunakan.';
+  apiStatus.textContent='Analisis selesai. Estimasi gol otomatis diisi dari prediksi provider (bukan xG optik).';
  }catch(e){apiStatus.textContent='Error: '+e.message}
  finally{analyzeButton.disabled=false}
 });
