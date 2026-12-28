@@ -68,45 +68,38 @@ export default {
 
       if (url.pathname === "/analysis") {
         const fixtureId = url.searchParams.get("fixture");
-        if (!fixtureId || !/^\d+$/.test(fixtureId)) return json({ error: "ID fixture tidak valid." }, 400);
-        const fixtureData = await api("/fixtures?id=" + fixtureId, env, 3600);
-        const fixture = (fixtureData.response || [])[0];
-        if (!fixture) return json({ error: "Pertandingan tidak ditemukan." }, 404);
+        if (!fixtureId || !/^\\d+$/.test(fixtureId)) return json({ error: "ID fixture tidak valid." }, 400);
 
-        const league = fixture.league.id;
-        const season = fixture.league.season;
-        const homeId = fixture.teams.home.id;
-        const awayId = fixture.teams.away.id;
-        const [homeData, awayData] = await Promise.all([
-          api("/teams/statistics?league=" + league + "&season=" + season + "&team=" + homeId, env, 21600),
-          api("/teams/statistics?league=" + league + "&season=" + season + "&team=" + awayId, env, 21600)
-        ]);
-        const hs = homeData.response || {};
-        const as = awayData.response || {};
-        const number = value => {
-          const parsed = Number(String(value || "").replace(",", "."));
-          return Number.isFinite(parsed) ? parsed : null;
-        };
-        const homeScored = number(hs.goals?.for?.average?.home);
-        const awayConceded = number(as.goals?.against?.average?.away);
-        const awayScored = number(as.goals?.for?.average?.away);
-        const homeConceded = number(hs.goals?.against?.average?.home);
-        if ([homeScored, awayConceded, awayScored, homeConceded].some(v => v === null)) {
-          return json({ error: "Statistik kandang/tandang belum cukup tersedia untuk menghitung model." }, 422);
-        }
-        const homeLambda = Math.max(0.15, (homeScored + awayConceded) / 2);
-        const awayLambda = Math.max(0.15, (awayScored + homeConceded) / 2);
+        // Satu panggilan saja: endpoint predictions sudah menyertakan
+        // probabilitas, saran, estimasi gol, dan perbandingan tim.
+        const data = await api("/predictions?fixture=" + fixtureId, env, 3600);
+        const item = (data.response || [])[0];
+        if (!item) return json({
+          error: "Prediksi belum tersedia untuk pertandingan ini. Coba pertandingan lain atau cek lagi nanti."
+        }, 422);
+
+        const p = item.predictions || {};
+        const percent = p.percent || {};
         return json({
           fixture: {
-            id: fixture.fixture.id,
-            date: fixture.fixture.date,
-            league: fixture.league.name,
-            home: fixture.teams.home.name,
-            away: fixture.teams.away.name
+            id: fixtureId,
+            home: item.teams?.home?.name || "Tim kandang",
+            away: item.teams?.away?.name || "Tim tandang"
           },
-          xg: { home: Number(homeLambda.toFixed(2)), away: Number(awayLambda.toFixed(2)) },
-          basis: "Rata-rata gol cetak kandang/tandang dan gol kebobolan lawan dari statistik musim berjalan; ini estimasi gol, bukan xG optik.",
-          matches: { homePlayed: hs.fixtures?.played?.home ?? null, awayPlayed: as.fixtures?.played?.away ?? null }
+          prediction: {
+            winner: p.winner?.name || null,
+            winnerComment: p.winner?.comment || null,
+            advice: p.advice || null,
+            home: percent.home || null,
+            draw: percent.draw || null,
+            away: percent.away || null,
+            goalsHome: p.goals?.home || null,
+            goalsAway: p.goals?.away || null,
+            underOver: p.under_over || null,
+            winOrDraw: p.win_or_draw ?? null
+          },
+          comparison: item.comparison || null,
+          basis: "Prediksi resmi dari endpoint API-Football; model penyedia menggabungkan performa tim, statistik, dan distribusi Poisson. Bukan jaminan hasil."
         });
       }
       return json({ error: "Endpoint tidak tersedia. Gunakan /fixtures?date=YYYY-MM-DD atau /analysis?fixture=ID." }, 404);
