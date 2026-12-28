@@ -71,7 +71,7 @@ export default {
       }
       if (url.pathname === "/analysis") {
         const fixture=url.searchParams.get("fixture");
-        if(!/^\\d+$/.test(fixture||"")) return json({error:"ID pertandingan tidak valid."},400);
+        if(!/^\d+$/.test(fixture||"")) return json({error:"ID pertandingan tidak valid."},400);
 
         // Ambil metadata pertandingan langsung dari ID agar dashboard tidak perlu
         // mengirim competition, season, dan ID tim secara manual.
@@ -80,7 +80,7 @@ export default {
         const season=String(match.season?.startDate||match.utcDate||"").slice(0,4);
         const homeId=match.homeTeam?.id;
         const awayId=match.awayTeam?.id;
-        if(!competition||!/^[A-Z0-9]{2,5}$/.test(competition)||!/^\\d{4}$/.test(season)||!homeId||!awayId) {
+        if(!competition||!/^[A-Z0-9]{2,5}$/.test(competition)||!/^\d{4}$/.test(season)||!homeId||!awayId) {
           return json({error:"Metadata pertandingan tidak lengkap dari penyedia data. Pilih pertandingan liga lain."},422);
         }
 
