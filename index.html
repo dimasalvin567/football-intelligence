@@ -31,14 +31,14 @@ header{padding:20px 0 24px;border-bottom:1px solid var(--line)}.eyebrow{color:va
 <div><label for="axg">Estimasi gol tandang (otomatis)</label><input id="axg" type="number" min="0" max="5" step="0.05" value="1.10"></div>
 </div>
 <button id="run">HITUNG ANALISIS</button>
-<p class="note">Saat analisis pertandingan terpilih, angka estimasi gol akan diisi otomatis dari prediksi API-Football. Ini estimasi gol, bukan xG optik asli. Kamu masih bisa mengubahnya manual.</p>
+<p class="note">Saat analisis pertandingan terpilih, estimasi gol dihitung otomatis dari hasil laga kandang/tandang melalui Football-Data.org. Ini estimasi gol, bukan xG optik asli. Kamu masih bisa mengubahnya manual.</p>
 </section>
 <section id="output" class="panel hidden" aria-live="polite">
 <h2 id="fixture"></h2><div class="grid" id="metrics"></div>
 <h2 style="margin-top:22px">Lima skor paling mungkin</h2><div id="scores"></div>
 <p id="summary"></p>
 </section>
-<section class="panel"><h2>Status data</h2><p>Model menghitung probabilitas Poisson. Mode otomatis mengambil jadwal dan statistik gol musim berjalan melalui API-Football. Estimasi gol bukan xG optik dan bukan jaminan hasil.</p><p class="note">Gunakan sebagai alat eksplorasi statistik, bukan kepastian hasil atau rekomendasi taruhan.</p></section>
+<section class="panel"><h2>Status data</h2><p>Model menghitung probabilitas Poisson. Mode otomatis mengambil jadwal dan hasil pertandingan melalui Football-Data.org. Estimasi gol bukan xG optik dan bukan jaminan hasil.</p><p class="note">Gunakan sebagai alat eksplorasi statistik, bukan kepastian hasil atau rekomendasi taruhan.</p></section>
 <script>
 const $=id=>document.getElementById(id);
 function fact(n){let x=1;for(let i=2;i<=n;i++)x*=i;return x}
@@ -85,7 +85,7 @@ $('load').addEventListener('click',async()=>{
 $('analyze').addEventListener('click',async()=>{
  const f=fixtureList[Number(fixtureSelect.value)];
  if(!f){apiStatus.textContent='Pilih pertandingan dulu.';return}
- apiStatus.textContent='Mengambil prediksi pertandingan (1 permintaan API)...';analyzeButton.disabled=true;
+ apiStatus.textContent='Menghitung estimasi gol dari hasil pertandingan...';analyzeButton.disabled=true;
  try{
   const base=workerInput.value.trim().replace(/\/$/,'');
   const params=new URLSearchParams({fixture:String(f.id),competition:f.competition,season:String(f.season),home:String(f.home.id),away:String(f.away.id)});\n  const response=await fetch(base+'/analysis?'+params.toString());
