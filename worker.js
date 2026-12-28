@@ -68,7 +68,7 @@ export default {
 
       if (url.pathname === "/analysis") {
         const fixtureId = url.searchParams.get("fixture");
-        if (!fixtureId || !/^\\d+$/.test(fixtureId)) return json({ error: "ID fixture tidak valid." }, 400);
+        if (!fixtureId || !/^\d+$/.test(fixtureId)) return json({ error: "ID fixture tidak valid." }, 400);
 
         // Satu panggilan saja: endpoint predictions sudah menyertakan
         // probabilitas, saran, estimasi gol, dan perbandingan tim.
