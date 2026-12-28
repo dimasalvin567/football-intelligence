@@ -1,60 +1,57 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07130f">
 <title>Football Intelligence</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#080d12;color:#eef5f1;font-family:Arial,sans-serif;padding:22px}
-header{padding:20px 0;border-bottom:1px solid #24332e}
-h1{font-size:25px;margin:0;color:#49e49a}
-p{color:#9aaca4;line-height:1.6}
-.card{background:#121d20;border:1px solid #263b34;border-radius:14px;padding:18px;margin-top:18px}
-select,button{width:100%;padding:14px;border-radius:9px;border:1px solid #385348;background:#172721;color:white;font-size:15px;margin-top:10px}
-button{background:#29c77b;color:#07140d;font-weight:bold;border:0}
-.stat{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #263b34}
-.small{font-size:12px;color:#81958b}
+:root{color-scheme:dark;--bg:#07130f;--panel:#102019;--line:#254333;--green:#55e39b;--muted:#a1b5aa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top right,#153b2b 0,transparent 35%),var(--bg);color:#f2f7f3;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:22px;max-width:850px;margin:auto}
+header{padding:20px 0 24px;border-bottom:1px solid var(--line)}.eyebrow{color:var(--green);font-size:11px;letter-spacing:2px;font-weight:800}h1{font-size:clamp(25px,7vw,38px);line-height:1.1;margin:8px 0}p{color:var(--muted)}.panel{background:linear-gradient(145deg,#12271c,#0e1c16);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:18px}h2{font-size:18px;margin:0 0 14px}label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}input{width:100%;background:#08150f;color:white;border:1px solid #365745;border-radius:10px;padding:13px;font:inherit}button{width:100%;padding:14px;margin-top:18px;border:0;border-radius:11px;background:var(--green);color:#062013;font-weight:800;font-size:15px}button:active{transform:scale(.99)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#09170f;border:1px solid var(--line);padding:13px;border-radius:12px}.metric span{display:block;color:var(--muted);font-size:12px}.metric b{font-size:22px;color:var(--green)}.bar{height:8px;background:#26382e;border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--green)}.score{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0}.note{font-size:12px;color:#91a69a}.hidden{display:none}@media(min-width:650px){body{padding:32px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<header>
-<div class="small">PRE-MATCH ANALYTICS PLATFORM</div>
-<h1>FOOTBALL INTELLIGENCE</h1>
-<p>Analisis pertandingan sepak bola berbasis statistik.</p>
-</header>
-
-<div class="card">
-<h3>Pilih Pertandingan</h3>
-<select id="match">
-<option value="Arsenal vs Chelsea">Arsenal vs Chelsea</option>
-<option value="Liverpool vs Manchester City">Liverpool vs Manchester City</option>
-<option value="Barcelona vs Real Madrid">Barcelona vs Real Madrid</option>
-<option value="Inter vs Juventus">Inter vs Juventus</option>
-</select>
-<button onclick="analyze()">ANALISIS PERTANDINGAN</button>
+<header><div class="eyebrow">PRE-MATCH ANALYTICS</div><h1>FOOTBALL<br>INTELLIGENCE</h1><p>Laboratorium analisis pertandingan berbasis model probabilitas.</p></header>
+<section class="panel">
+<h2>Input pertandingan</h2>
+<label for="home">Tim kandang</label><input id="home" value="Arsenal" maxlength="40">
+<label for="away">Tim tandang</label><input id="away" value="Chelsea" maxlength="40">
+<div class="grid">
+<div><label for="hxg">Estimasi xG kandang</label><input id="hxg" type="number" min="0.1" max="5" step="0.05" value="1.65"></div>
+<div><label for="axg">Estimasi xG tandang</label><input id="axg" type="number" min="0.1" max="5" step="0.05" value="1.10"></div>
 </div>
-
-<div class="card" id="result">
-<h3>Match Analysis</h3>
-<p>Pilih pertandingan untuk memulai analisis.</p>
-</div>
-
-<p class="small">Versi awal · Data pertandingan masih berupa demonstrasi.</p>
-
+<button id="run">HITUNG ANALISIS</button>
+<p class="note">xG harus diisi berdasarkan data performa/statistik yang valid. Angka awal hanya contoh, bukan data pertandingan aktual.</p>
+</section>
+<section id="output" class="panel hidden" aria-live="polite">
+<h2 id="fixture"></h2><div class="grid" id="metrics"></div>
+<h2 style="margin-top:22px">Lima skor paling mungkin</h2><div id="scores"></div>
+<p id="summary"></p>
+</section>
+<section class="panel"><h2>Status data</h2><p>Versi MVP ini menghitung probabilitas dari input xG manual menggunakan distribusi Poisson. Belum terhubung ke jadwal, hasil, cedera, atau statistik live dari penyedia data.</p><p class="note">Gunakan sebagai alat eksplorasi statistik, bukan kepastian hasil atau rekomendasi taruhan.</p></section>
 <script>
-function analyze(){
-const match=document.getElementById("match").value;
-document.getElementById("result").innerHTML=
-"<h3>"+match+"</h3>"+
-"<p>Dashboard analisis berhasil dijalankan.</p>"+
-"<div class='stat'><span>Status</span><b>Menunggu data asli</b></div>"+
-"<div class='stat'><span>Prediksi 1X2</span><b>Belum tersedia</b></div>"+
-"<div class='stat'><span>Over/Under 2.5</span><b>Belum tersedia</b></div>"+
-"<div class='stat'><span>Both Teams to Score</span><b>Belum tersedia</b></div>"+
-"<p class='small'>Prediksi belum dihitung karena data statistik asli belum terhubung.</p>";
+const $=id=>document.getElementById(id);
+function fact(n){let x=1;for(let i=2;i<=n;i++)x*=i;return x}
+function pois(k,l){return Math.exp(-l)*Math.pow(l,k)/fact(k)}
+function pct(x){return (x*100).toFixed(1)+'%'}
+function calculate(){
+ const home=$('home').value.trim()||'Kandang',away=$('away').value.trim()||'Tandang';
+ const h=Number($('hxg').value),a=Number($('axg').value);
+ if(!Number.isFinite(h)||!Number.isFinite(a)||h<0.1||a<0.1||h>5||a>5){alert('Masukkan xG antara 0,1 sampai 5.');return}
+ const hp=Array.from({length:11},(_,i)=>pois(i,h)),ap=Array.from({length:11},(_,i)=>pois(i,a));
+ let win=0,draw=0,loss=0,over=0,btts=0,results=[];
+ for(let i=0;i<11;i++)for(let j=0;j<11;j++){const p=hp[i]*ap[j];if(i>j)win+=p;else if(i===j)draw+=p;else loss+=p;if(i+j>=3)over+=p;if(i>0&&j>0)btts+=p;results.push({score:i+' - '+j,p})}
+ results.sort((x,y)=>y.p-x.p);
+ const metrics=[['Kemenangan '+home,win],['Seri',draw],['Kemenangan '+away,loss],['Over 2.5',over],['Under 2.5',1-over],['BTTS — Ya',btts]];
+ $('fixture').textContent=home+' vs '+away;
+ $('metrics').innerHTML=metrics.map(([name,v])=>'<div class="metric"><span>'+name+'</span><b>'+pct(v)+'</b><div class="bar"><i style="width:'+Math.min(100,v*100)+'%"></i></div></div>').join('');
+ $('scores').innerHTML=results.slice(0,5).map(x=>'<div class="score"><span>'+x.score+'</span><b>'+pct(x.p)+'</b></div>').join('');
+ const best=win>=draw&&win>=loss?home:loss>=draw?away:'hasil seri';
+ $('summary').textContent='Dengan input xG '+h.toFixed(2)+' untuk '+home+' dan '+a.toFixed(2)+' untuk '+away+', model Poisson menempatkan '+best+' sebagai hasil 1X2 dengan probabilitas tertinggi. Ini keluaran model dari input manual, bukan prediksi berbasis data aktual.';
+ $('output').classList.remove('hidden');
 }
+$('run').addEventListener('click',calculate);
 </script>
 </body>
 </html>
