@@ -85,16 +85,30 @@ $('load').addEventListener('click',async()=>{
 $('analyze').addEventListener('click',async()=>{
  const f=fixtureList[Number(fixtureSelect.value)];
  if(!f){apiStatus.textContent='Pilih pertandingan dulu.';return}
- apiStatus.textContent='Mengambil statistik kedua tim...';analyzeButton.disabled=true;
+ apiStatus.textContent='Mengambil prediksi pertandingan (1 permintaan API)...';analyzeButton.disabled=true;
  try{
   const base=workerInput.value.trim().replace(/\/$/,'');
   const response=await fetch(base+'/analysis?fixture='+encodeURIComponent(f.id));
-  const data=await response.json();if(!response.ok)throw new Error(data.error||'Gagal mengambil statistik');
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Gagal mengambil prediksi');
+  const p=data.prediction||{};
   $('home').value=data.fixture.home;$('away').value=data.fixture.away;
-  $('hxg').value=data.xg.home;$('axg').value=data.xg.away;
-  calculate();
-  $('summary').textContent+=' Dasar estimasi: '+data.basis+' Jumlah laga yang tersedia: kandang '+(data.matches.homePlayed??'—')+', tandang '+(data.matches.awayPlayed??'—')+'.';
-  apiStatus.textContent='Analisis selesai. Data statistik berhasil diambil.';
+  const metrics=[
+   ['Menang '+data.fixture.home,p.home],
+   ['Seri',p.draw],
+   ['Menang '+data.fixture.away,p.away]
+  ].filter(x=>x[1]!==null&&x[1]!==undefined);
+  $('fixture').textContent=data.fixture.home+' vs '+data.fixture.away;
+  $('metrics').innerHTML=metrics.map(([name,v])=>'<div class="metric"><span>'+name+'</span><b>'+String(v).replace('%','')+'%</b><div class="bar"><i style="width:'+Math.max(0,Math.min(100,Number(String(v).replace('%',''))||0))+'%"></i></div></div>').join('');
+  const lines=[
+   ['Prediksi pemenang',p.winner||'Belum ada'],
+   ['Prediksi gol kandang',p.goalsHome||'—'],
+   ['Prediksi gol tandang',p.goalsAway||'—'],
+   ['Over/Under',p.underOver||'—']
+  ];
+  $('scores').innerHTML=lines.map(([k,v])=>'<div class="score"><span>'+k+'</span><b>'+v+'</b></div>').join('');
+  $('summary').textContent=(p.advice||p.winnerComment||'Prediksi tersedia.')+' '+data.basis;
+  $('output').classList.remove('hidden');
+  apiStatus.textContent='Analisis selesai. Hanya 1 permintaan API digunakan.';
  }catch(e){apiStatus.textContent='Error: '+e.message}
  finally{analyzeButton.disabled=false}
 });
