@@ -71,13 +71,19 @@ export default {
       }
       if (url.pathname === "/analysis") {
         const fixture=url.searchParams.get("fixture");
-        const competition=url.searchParams.get("competition");
-        const season=url.searchParams.get("season");
-        const homeId=Number(url.searchParams.get("home"));
-        const awayId=Number(url.searchParams.get("away"));
-        if(!/^\d+$/.test(fixture||"")||! /^[A-Z0-9]{2,5}$/.test(competition||"")||!/^\d{4}$/.test(season||"")||!homeId||!awayId) {
-          return json({error:"Data pertandingan tidak lengkap. Muat ulang jadwal lalu pilih pertandingan lagi."},400);
+        if(!/^\\d+$/.test(fixture||"")) return json({error:"ID pertandingan tidak valid."},400);
+
+        // Ambil metadata pertandingan langsung dari ID agar dashboard tidak perlu
+        // mengirim competition, season, dan ID tim secara manual.
+        const match=await api("/matches/"+fixture,env,3600);
+        const competition=match.competition?.code;
+        const season=String(match.season?.startDate||match.utcDate||"").slice(0,4);
+        const homeId=match.homeTeam?.id;
+        const awayId=match.awayTeam?.id;
+        if(!competition||!/^[A-Z0-9]{2,5}$/.test(competition)||!/^\\d{4}$/.test(season)||!homeId||!awayId) {
+          return json({error:"Metadata pertandingan tidak lengkap dari penyedia data. Pilih pertandingan liga lain."},422);
         }
+
         const data=await api("/competitions/"+competition+"/matches?season="+season+"&status=FINISHED",env,3600);
         const all=(data.matches||[]).filter(m=>m.status==="FINISHED"&&m.score?.fullTime?.home!==null&&m.score?.fullTime?.away!==null);
         const homeGames=all.filter(m=>m.homeTeam?.id===homeId).sort((a,b)=>new Date(b.utcDate)-new Date(a.utcDate)).slice(0,10);
@@ -86,9 +92,9 @@ export default {
         const homeConceded=avg(homeGames.map(m=>m.score.fullTime.away));
         const awayScored=avg(awayGames.map(m=>m.score.fullTime.away));
         const awayConceded=avg(awayGames.map(m=>m.score.fullTime.home));
-        if(homeScored===null||awayScored===null) return json({error:"Data hasil kandang/tandang belum cukup untuk menghitung estimasi. Coba liga atau pertandingan lain."},422);
-        const hg=Number(Math.max(0.2,Math.min(4.5,((homeScored+(awayConceded??1.2))/2)).toFixed(2)));
-        const ag=Number(Math.max(0.2,Math.min(4.5,((awayScored+(homeConceded??1.2))/2)).toFixed(2)));
+        if(homeScored===null||awayScored===null) return json({error:"Data hasil kandang/tandang belum cukup untuk menghitung estimasi. Coba pertandingan lain."},422);
+        const hg=Number(Math.max(0.2,Math.min(4.5,(homeScored+(awayConceded??1.2))/2)).toFixed(2));
+        const ag=Number(Math.max(0.2,Math.min(4.5,(awayScored+(homeConceded??1.2))/2)).toFixed(2));
         const hp=Array.from({length:11},(_,i)=>poisson(i,hg));
         const ap=Array.from({length:11},(_,i)=>poisson(i,ag));
         let win=0,draw=0,loss=0,over=0;
@@ -98,16 +104,14 @@ export default {
           if(i+j>=3)over+=p;
         }
         const winner=win>=draw&&win>=loss?"home":loss>=draw?"away":"draw";
-        const homeName=homeGames[0]?.homeTeam?.id===homeId?homeGames[0]?.homeTeam?.name:null;
-        const awayName=awayGames[0]?.awayTeam?.id===awayId?awayGames[0]?.awayTeam?.name:null;
-        const homeTeamName=homeName||"Tim kandang";
-        const awayTeamName=awayName||"Tim tandang";
+        const homeName=match.homeTeam?.name||"Tim kandang";
+        const awayName=match.awayTeam?.name||"Tim tandang";
         return json({
-          fixture:{id:fixture,home:homeTeamName,away:awayTeamName},
+          fixture:{id:fixture,home:homeName,away:awayName},
           prediction:{
-            winner:winner==="home"?homeTeamName:winner==="away"?awayTeamName:null,
+            winner:winner==="home"?homeName:winner==="away"?awayName:null,
             winnerComment:"Estimasi model dari rata-rata 10 laga kandang/tandang terakhir yang tersedia.",
-            advice:winner==="draw"?"Potensi hasil imbang":("Keunggulan probabilitas: "+(winner==="home"?homeTeamName:awayTeamName)),
+            advice:winner==="draw"?"Potensi hasil imbang":("Keunggulan probabilitas: "+(winner==="home"?homeName:awayName)),
             home:percent(win),draw:percent(draw),away:percent(loss),
             goalsHome:hg,goalsAway:ag,underOver:over>=0.5?"Over 2.5":"Under 2.5",
             winOrDraw:null
