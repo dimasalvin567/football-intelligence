@@ -113,8 +113,38 @@ export default {
     const homeConceded=avg(homeGames.map(m=>m.score.fullTime.away));
     const awayScored=avg(awayGames.map(m=>m.score.fullTime.away));
     const awayConceded=avg(awayGames.map(m=>m.score.fullTime.home));
-    const hg=Number(Math.max(0.2,Math.min(4.5,(homeScored+awayConceded)/2)).toFixed(2));
-    const ag=Number(Math.max(0.2,Math.min(4.5,(awayScored+homeConceded)/2)).toFixed(2));
+    // Baseline venue-specific rates, then measured adjustments from recent form and H2H.
+    const baseHome=(homeScored+awayConceded)/2;
+    const baseAway=(awayScored+homeConceded)/2;
+    const leagueHomeAvg=avg(all.map(m=>m.score.fullTime.home));
+    const leagueAwayAvg=avg(all.map(m=>m.score.fullTime.away));
+    const leagueTeamAvg=avg(all.flatMap(m=>[m.score.fullTime.home,m.score.fullTime.away]));
+    const recentStats=(items)=>({
+      gf:avg(items.map(x=>x.goalsFor)),
+      ga:avg(items.map(x=>x.goalsAgainst)),
+      count:items.length
+    });
+    const hs=recentStats(homeRecent),as=recentStats(awayRecent);
+    // Recent five matches influence the estimate by at most 25%; ratios are normalized
+    // against the competition's average goals to avoid treating high-scoring leagues alike.
+    const safeRatio=(value,reference)=>reference>0?Math.max(0.45,Math.min(1.8,value/reference)):1;
+    const homeFormFactor=Math.sqrt(safeRatio(hs.gf,leagueTeamAvg)*safeRatio(as.ga,leagueTeamAvg));
+    const awayFormFactor=Math.sqrt(safeRatio(as.gf,leagueTeamAvg)*safeRatio(hs.ga,leagueTeamAvg));
+    let adjustedHome=baseHome*(0.75+0.25*homeFormFactor);
+    let adjustedAway=baseAway*(0.75+0.25*awayFormFactor);
+    // H2H is deliberately low-weight and only used with at least two available meetings.
+    let h2hHomeAvg=null,h2hAwayAvg=null;
+    if(h2h.length>=2){
+      const oriented=h2h.map(m=>m.homeTeam?.id===homeId
+        ? {home:m.score.fullTime.home,away:m.score.fullTime.away}
+        : {home:m.score.fullTime.away,away:m.score.fullTime.home});
+      h2hHomeAvg=avg(oriented.map(x=>x.home));
+      h2hAwayAvg=avg(oriented.map(x=>x.away));
+      adjustedHome=adjustedHome*0.92+h2hHomeAvg*0.08;
+      adjustedAway=adjustedAway*0.92+h2hAwayAvg*0.08;
+    }
+    const hg=Number(Math.max(0.2,Math.min(4.5,adjustedHome)).toFixed(2));
+    const ag=Number(Math.max(0.2,Math.min(4.5,adjustedAway)).toFixed(2));
     const markets=calculateMarkets(hg,ag);
     const homeName=match.homeTeam?.name||"Tim kandang",awayName=match.awayTeam?.name||"Tim tandang";
     const one=markets.oneXtwo;
@@ -123,7 +153,9 @@ export default {
     const rationale=[
       homeName+" mencetak rata-rata "+homeScored.toFixed(2)+" gol dan kebobolan "+homeConceded.toFixed(2)+" gol pada "+homeGames.length+" laga kandang terakhir yang tersedia.",
       awayName+" mencetak rata-rata "+awayScored.toFixed(2)+" gol dan kebobolan "+awayConceded.toFixed(2)+" gol pada "+awayGames.length+" laga tandang terakhir yang tersedia.",
-      "Estimasi gol model: "+homeName+" "+hg.toFixed(2)+" — "+awayName+" "+ag.toFixed(2)+"."
+      "Form 5 laga ikut menyesuaikan estimasi: faktor serangan/pertahanan terbaru "+homeName+" "+homeFormFactor.toFixed(2)+" dan "+awayName+" "+awayFormFactor.toFixed(2)+" (bobot 25%).",
+      h2h.length>=2 ? "H2H "+h2h.length+" pertemuan ikut memberi bobot 8%: rata-rata skor dari sudut "+homeName+" "+h2hHomeAvg.toFixed(2)+"-"+h2hAwayAvg.toFixed(2)+"." : "H2H tidak mengubah probabilitas karena tersedia kurang dari 2 pertemuan yang relevan.",
+      "Estimasi gol akhir setelah penyesuaian data: "+homeName+" "+hg.toFixed(2)+" — "+awayName+" "+ag.toFixed(2)+"."
     ];
     return json({fixture:{id:fixture,home:homeName,away:awayName,competition:match.competition?.name||competition,date:match.utcDate},
       prediction:{winner,goalsHome:hg,goalsAway:ag,oneXtwo:markets.oneXtwo,btts:markets.btts,overUnder:markets.overUnder,handicaps:markets.handicaps,topScores:markets.topScores,expectedTotal:markets.expectedTotal,expectedGoalDiff:markets.expectedGoalDiff,
@@ -133,7 +165,8 @@ export default {
       headToHead:{matches:h2h,count:h2h.length,scope:"Hanya pertemuan yang ditemukan di kompetisi dan musim data yang sama."},
       availability:{injuries:"Tidak tersedia dari Football-Data.org pada integrasi ini.",suspensions:"Tidak tersedia dari Football-Data.org pada integrasi ini.",confirmedLineups:"Tidak tersedia atau belum diumumkan oleh sumber data."},
       sample:{homeMatches:homeGames.length,awayMatches:awayGames.length,homeRecent:homeRecent.length,awayRecent:awayRecent.length,window:"maksimal 10 laga kandang/tandang dan 5 laga terbaru dalam kompetisi/musim yang sama"},
-      basis:"Model Poisson independen memakai rata-rata gol cetak/kebobolan pada venue yang sama. Form 5 laga dan H2H ditampilkan sebagai konteks, belum menjadi penyesuaian matematis model. H2H dibatasi data kompetisi/musim ini. Cedera, skorsing, susunan pemain, xG optik, jadwal padat, dan kekuatan lawan secara eksplisit belum tersedia. Probabilitas adalah estimasi model, bukan kepastian."});
+      adjustments:{recentFormWeight:25,h2hWeight:h2h.length>=2?8:0,h2hMatchesUsed:h2h.length>=2?h2h.length:0,homeFormFactor:Number(homeFormFactor.toFixed(3)),awayFormFactor:Number(awayFormFactor.toFixed(3)),h2hHomeAverage:h2hHomeAvg,h2hAwayAverage:h2hAwayAvg,leagueAverageGoals:Number(leagueTeamAvg.toFixed(3))},
+      basis:"Probabilitas sekarang benar-benar dihitung ulang: baseline memakai rata-rata gol kandang/tandang; performa 5 laga terakhir menyesuaikan estimasi gol dengan bobot 25% relatif terhadap rata-rata kompetisi; H2H memberi bobot 8% hanya jika minimal 2 pertemuan tersedia. Seluruh pasar Poisson dihitung ulang dari estimasi gol akhir. H2H dibatasi kompetisi/musim data yang sama. Cedera, skorsing, susunan pemain, xG optik, jadwal padat, dan penyesuaian kekuatan lawan belum tersedia dari sumber ini. Probabilitas adalah estimasi model, bukan kepastian."});
    }
    return json({error:"Endpoint tidak tersedia."},404);
   }catch(error){return json({error:error.message||"Gagal mengambil data."},502)}
