@@ -43,6 +43,9 @@ export default {
 
     const url = new URL(request.url);
     try {
+      if (url.pathname === "/" || url.pathname === "/health") {
+        return json({ ok: true, service: "Football Intelligence API", endpoints: ["/fixtures?date=YYYY-MM-DD", "/analysis?fixture=ID"] });
+      }
       if (url.pathname === "/fixtures") {
         const date = url.searchParams.get("date");
         if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
