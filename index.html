@@ -64,10 +64,10 @@ $('run').addEventListener('click',calculate);\n
 const workerInput=$('worker'),dateInput=$('matchdate'),fixtureSelect=$('fixtures'),apiStatus=$('apiStatus'),analyzeButton=$('analyze');
 workerInput.value=localStorage.getItem('fi_worker_url')||'';
 const today=new Date();dateInput.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
-workerInput.addEventListener('change',()=>localStorage.setItem('fi_worker_url',workerInput.value.trim().replace(/\\/$/,'')));
+workerInput.addEventListener('change',()=>localStorage.setItem('fi_worker_url',workerInput.value.trim().replace(/\/$/,'')));
 let fixtureList=[];
 $('load').addEventListener('click',async()=>{
- const base=workerInput.value.trim().replace(/\\/$/,'');
+ const base=workerInput.value.trim().replace(/\/$/,'');
  if(!base){apiStatus.textContent='Masukkan alamat Worker terlebih dahulu.';return}
  apiStatus.textContent='Mengambil jadwal...';$('load').disabled=true;
  try{
@@ -86,7 +86,7 @@ $('analyze').addEventListener('click',async()=>{
  if(!f){apiStatus.textContent='Pilih pertandingan dulu.';return}
  apiStatus.textContent='Mengambil statistik kedua tim...';analyzeButton.disabled=true;
  try{
-  const base=workerInput.value.trim().replace(/\\/$/,'');
+  const base=workerInput.value.trim().replace(/\/$/,'');
   const response=await fetch(base+'/analysis?fixture='+encodeURIComponent(f.id));
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Gagal mengambil statistik');
   $('home').value=data.fixture.home;$('away').value=data.fixture.away;
