@@ -88,7 +88,8 @@ $('analyze').addEventListener('click',async()=>{
  apiStatus.textContent='Menghitung estimasi gol dari hasil pertandingan...';analyzeButton.disabled=true;
  try{
   const base=workerInput.value.trim().replace(/\/$/,'');
-  const params=new URLSearchParams({fixture:String(f.id),competition:f.competition,season:String(f.season),home:String(f.home.id),away:String(f.away.id)});\n  const response=await fetch(base+'/analysis?'+params.toString());
+  const params=new URLSearchParams({fixture:String(f.id),competition:f.competition,season:String(f.season),home:String(f.home.id),away:String(f.away.id)});
+  const response=await fetch(base+'/analysis?'+params.toString());
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Gagal mengambil prediksi');
   const p=data.prediction||{};
   $('home').value=data.fixture.home;$('away').value=data.fixture.away;
