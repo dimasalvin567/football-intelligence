@@ -88,7 +88,7 @@ $('analyze').addEventListener('click',async()=>{
  apiStatus.textContent='Mengambil prediksi pertandingan (1 permintaan API)...';analyzeButton.disabled=true;
  try{
   const base=workerInput.value.trim().replace(/\/$/,'');
-  const response=await fetch(base+'/analysis?fixture='+encodeURIComponent(f.id));
+  const params=new URLSearchParams({fixture:String(f.id),competition:f.competition,season:String(f.season),home:String(f.home.id),away:String(f.away.id)});\n  const response=await fetch(base+'/analysis?'+params.toString());
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Gagal mengambil prediksi');
   const p=data.prediction||{};
   $('home').value=data.fixture.home;$('away').value=data.fixture.away;
@@ -110,7 +110,7 @@ $('analyze').addEventListener('click',async()=>{
   $('scores').innerHTML=lines.map(([k,v])=>'<div class="score"><span>'+k+'</span><b>'+v+'</b></div>').join('');
   $('summary').textContent=(p.advice||p.winnerComment||'Prediksi tersedia.')+' '+data.basis;
   $('output').classList.remove('hidden');
-  apiStatus.textContent='Analisis selesai. Estimasi gol otomatis diisi dari prediksi provider (bukan xG optik).';
+  apiStatus.textContent='Analisis selesai. Estimasi gol dihitung otomatis dari hasil kandang/tandang terakhir (bukan xG optik).';
  }catch(e){apiStatus.textContent='Error: '+e.message}
  finally{analyzeButton.disabled=false}
 });
